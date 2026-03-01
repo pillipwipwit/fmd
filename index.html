@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#2D3B25">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FMD Tracker">
+<meta name="description" content="Suivi du régime FMD avec calcul des macros selon le poids — Protocole 7 jours">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192x192.png">
+<title>FMD Tracker — Suivi Régime Fasting Mimicking Diet</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,300&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,700;1,9..144,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F7F5F0;
+    --bg-card: #FFFFFF;
+    --bg-dark: #1A1A18;
+    --text: #2C2C2A;
+    --text-light: #7A7A72;
+    --text-muted: #A8A89E;
+    --accent: #6B8F4E;
+    --accent-light: #E8F0E0;
+    --accent-dark: #4A6B33;
+    --protein: #D4763C;
+    --protein-light: #FDF0E8;
+    --fat: #C4A03C;
+    --fat-light: #FBF5E0;
+    --carbs: #5B8DBF;
+    --carbs-light: #E8F1F8;
+    --calories: #8B6BB5;
+    --calories-light: #F2ECF8;
+    --danger: #C45B5B;
+    --danger-light: #FCF0F0;
+    --border: #E8E6E0;
+    --shadow: 0 2px 12px rgba(0,0,0,0.06);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.08);
+    --radius: 16px;
+    --radius-sm: 10px;
+    --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  h1, h2, h3, h4 { font-family: 'Fraunces', serif; font-weight: 500; }
+
+  /* ── HEADER ── */
+  .header {
+    background: linear-gradient(135deg, #2D3B25 0%, #1A2614 100%);
+    color: white;
+    padding: 2rem 1.5rem 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -20%;
+    width: 300px;
+    height: 300px;
+    background: radial-gradient(circle, rgba(107,143,78,0.3) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .header-content { position: relative; z-index: 1; max-width: 800px; margin: 0 auto; }
+  .header h1 { font-size: 1.8rem; letter-spacing: -0.02em; margin-bottom: 0.25rem; }
+  .header p { opacity: 0.7; font-size: 0.9rem; font-weight: 300; }
+  .header-badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.15);
+    padding: 0.25rem 0.75rem;
+    border-radius: 99px;
+    font-size: 0.75rem;
+    margin-top: 0.75rem;
+    backdrop-filter: blur(10px);
+  }
+
+  /* ── MAIN CONTAINER ── */
+  .container { max-width: 800px; margin: 0 auto; padding: 1.5rem; }
+
+  /* ── SETUP PANEL ── */
+  .setup-panel {
+    background: var(--bg-card);
+    border-radius: var(--radius);
+    padding: 1.75rem;
+    box-shadow: var(--shadow);
+    margin-bottom: 1.5rem;
+    border: 1px solid var(--border);
+  }
+  .setup-panel h2 { font-size: 1.2rem; margin-bottom: 1rem; }
+  .form-row {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-end;
+    flex-wrap: wrap;
+  }
+  .form-group { flex: 1; min-width: 150px; }
+  .form-group label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--text-light);
+    margin-bottom: 0.4rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .form-group input, .form-group select {
+    width: 100%;
+    padding: 0.7rem 1rem;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    font-size: 1rem;
+    background: var(--bg);
+    color: var(--text);
+    transition: var(--transition);
+    outline: none;
+  }
+  .form-group input:focus, .form-group select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-light);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1.5rem;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+  }
+  .btn-primary:hover { background: var(--accent-dark); transform: translateY(-1px); }
+  .btn-secondary {
+    background: var(--bg);
+    color: var(--text);
+    border: 1.5px solid var(--border);
+  }
+  .btn-secondary:hover { background: var(--border); }
+  .btn-danger {
+    background: var(--danger-light);
+    color: var(--danger);
+  }
+  .btn-danger:hover { background: var(--danger); color: white; }
+  .btn-sm { padding: 0.4rem 0.8rem; font-size: 0.8rem; }
+
+  /* ── INFO BOX ── */
+  .info-box {
+    background: var(--accent-light);
+    border-radius: var(--radius-sm);
+    padding: 1rem 1.25rem;
+    margin-top: 1rem;
+    font-size: 0.85rem;
+    color: var(--accent-dark);
+    line-height: 1.7;
+  }
+  .info-box strong { font-weight: 600; }
+
+  /* ── TABS ── */
+  .tabs-nav {
+    display: flex;
+    gap: 0.25rem;
+    background: var(--bg-card);
+    border-radius: var(--radius);
+    padding: 0.35rem;
+    margin-bottom: 1.5rem;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    overflow-x: auto;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 0.65rem 0.5rem;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--text-light);
+    cursor: pointer;
+    transition: var(--transition);
+    white-space: nowrap;
+    text-align: center;
+    position: relative;
+  }
+  .tab-btn.active {
+    background: var(--accent);
+    color: white;
+    box-shadow: 0 2px 8px rgba(107,143,78,0.3);
+  }
+  .tab-btn .tab-check {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.6);
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+  .tab-btn:not(.active) .tab-check { background: var(--accent); opacity: 0.5; }
+
+  /* ── DAY PANEL ── */
+  .day-panel {
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+  .day-panel.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── MACRO TARGETS ── */
+  .targets-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+  }
+  .target-card {
+    background: var(--bg-card);
+    border-radius: var(--radius-sm);
+    padding: 1rem;
+    text-align: center;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .target-card::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+  }
+  .target-card.cal::after { background: var(--calories); }
+  .target-card.prot::after { background: var(--protein); }
+  .target-card.fat::after { background: var(--fat); }
+  .target-card.carb::after { background: var(--carbs); }
+
+  .target-card .label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin-bottom: 0.3rem;
+  }
+  .target-card .value {
+    font-family: 'Fraunces', serif;
+    font-size: 1.4rem;
+    font-weight: 500;
+  }
+  .target-card .unit { font-size: 0.75rem; color: var(--text-light); }
+  .target-card .consumed {
+    font-size: 0.75rem;
+    margin-top: 0.35rem;
+    font-weight: 500;
+  }
+
+  /* ── PROGRESS BARS ── */
+  .progress-section { margin-bottom: 1.5rem; }
+  .progress-item {
+    margin-bottom: 0.75rem;
+  }
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    margin-bottom: 0.3rem;
+  }
+  .progress-header .name { font-weight: 500; }
+  .progress-header .values { color: var(--text-light); }
+  .progress-bar {
+    height: 8px;
+    background: var(--bg);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    min-width: 0;
+  }
+  .progress-fill.cal { background: var(--calories); }
+  .progress-fill.prot { background: var(--protein); }
+  .progress-fill.fat { background: var(--fat); }
+  .progress-fill.carb { background: var(--carbs); }
+  .progress-fill.over { background: var(--danger); }
+
+  /* ── FOOD LOG ── */
+  .food-log {
+    background: var(--bg-card);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+  .food-log h3 {
+    font-size: 1rem;
+    margin-bottom: 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .food-entry {
+    display: flex;
+    align-items: center;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--border);
+    gap: 0.75rem;
+  }
+  .food-entry:last-child { border-bottom: none; }
+  .food-entry .food-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+  .food-entry .food-info { flex: 1; min-width: 0; }
+  .food-entry .food-name { font-weight: 500; font-size: 0.9rem; }
+  .food-entry .food-qty { font-size: 0.75rem; color: var(--text-light); }
+  .food-entry .food-macros {
+    display: flex;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    flex-shrink: 0;
+  }
+  .food-entry .food-macros span {
+    padding: 0.15rem 0.5rem;
+    border-radius: 6px;
+    font-weight: 500;
+  }
+  .macro-cal { background: var(--calories-light); color: var(--calories); }
+  .macro-prot { background: var(--protein-light); color: var(--protein); }
+  .macro-fat { background: var(--fat-light); color: var(--fat); }
+  .macro-carb { background: var(--carbs-light); color: var(--carbs); }
+
+  .food-entry .food-delete {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 1.1rem;
+    padding: 0.25rem;
+    transition: var(--transition);
+    flex-shrink: 0;
+  }
+  .food-entry .food-delete:hover { color: var(--danger); }
+
+  /* ── ADD FOOD FORM ── */
+  .add-food-section {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+  }
+  .search-container {
+    position: relative;
+    margin-bottom: 0.75rem;
+  }
+  .search-container input {
+    width: 100%;
+    padding: 0.7rem 1rem 0.7rem 2.5rem;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    font-size: 0.9rem;
+    background: var(--bg);
+    outline: none;
+    transition: var(--transition);
+  }
+  .search-container input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-light);
+  }
+  .search-icon {
+    position: absolute;
+    left: 0.85rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+  .search-results {
+    background: var(--bg-card);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    max-height: 250px;
+    overflow-y: auto;
+    display: none;
+    box-shadow: var(--shadow-lg);
+  }
+  .search-results.visible { display: block; }
+  .search-result-item {
+    padding: 0.65rem 1rem;
+    cursor: pointer;
+    transition: var(--transition);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .search-result-item:last-child { border-bottom: none; }
+  .search-result-item:hover { background: var(--accent-light); }
+  .search-result-item .sr-name { font-size: 0.85rem; font-weight: 500; }
+  .search-result-item .sr-detail { font-size: 0.72rem; color: var(--text-light); }
+
+  .qty-row {
+    display: none;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    background: var(--accent-light);
+    border-radius: var(--radius-sm);
+    margin-top: 0.5rem;
+  }
+  .qty-row.visible { display: flex; }
+  .qty-row .selected-food { flex: 1; font-size: 0.85rem; font-weight: 500; color: var(--accent-dark); }
+  .qty-row input {
+    width: 80px;
+    padding: 0.45rem 0.65rem;
+    border: 1.5px solid var(--accent);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.85rem;
+    text-align: center;
+    outline: none;
+  }
+  .qty-row .unit-label { font-size: 0.8rem; color: var(--text-light); }
+
+  /* ── EMPTY STATE ── */
+  .empty-state {
+    text-align: center;
+    padding: 2rem 1rem;
+    color: var(--text-muted);
+  }
+  .empty-state .icon { font-size: 2rem; margin-bottom: 0.5rem; }
+  .empty-state p { font-size: 0.85rem; }
+
+  /* ── SUMMARY PANEL ── */
+  .summary-card {
+    background: linear-gradient(135deg, #2D3B25 0%, #1A2614 100%);
+    color: white;
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    box-shadow: var(--shadow-lg);
+  }
+  .summary-card h3 { font-size: 1.1rem; margin-bottom: 1rem; opacity: 0.9; }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.5rem;
+  }
+  .summary-day {
+    text-align: center;
+    padding: 0.5rem 0.25rem;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.08);
+    transition: var(--transition);
+  }
+  .summary-day.completed { background: rgba(107,143,78,0.4); }
+  .summary-day.current { background: rgba(255,255,255,0.18); outline: 2px solid rgba(255,255,255,0.3); }
+  .summary-day .sd-label { font-size: 0.65rem; opacity: 0.6; }
+  .summary-day .sd-cal { font-family: 'Fraunces', serif; font-size: 0.9rem; font-weight: 500; }
+  .summary-day .sd-status { font-size: 0.8rem; margin-top: 0.15rem; }
+
+  /* ── RESET MODAL ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.visible { display: flex; }
+  .modal {
+    background: var(--bg-card);
+    border-radius: var(--radius);
+    padding: 2rem;
+    max-width: 400px;
+    width: 90%;
+    text-align: center;
+    box-shadow: var(--shadow-lg);
+  }
+  .modal h3 { margin-bottom: 0.75rem; }
+  .modal p { font-size: 0.9rem; color: var(--text-light); margin-bottom: 1.25rem; }
+  .modal-actions { display: flex; gap: 0.75rem; justify-content: center; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 600px) {
+    .targets-grid { grid-template-columns: repeat(2, 1fr); }
+    .summary-grid { grid-template-columns: repeat(4, 1fr); }
+    .form-row { flex-direction: column; }
+    .food-entry .food-macros { flex-direction: column; gap: 0.2rem; }
+    .header h1 { font-size: 1.4rem; }
+    .container { padding: 1rem; }
+  }
+
+  /* ── PWA STANDALONE MODE ── */
+  @media (display-mode: standalone) {
+    .header { padding-top: calc(env(safe-area-inset-top, 0px) + 1.5rem); }
+    body { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  }
+
+  /* ── PWA INSTALL BANNER ── */
+  .pwa-install-banner {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--bg-dark);
+    color: white;
+    padding: 1rem 1.25rem;
+    z-index: 200;
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.15);
+    animation: slideUp 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    safe-area: env(safe-area-inset-bottom, 0px);
+  }
+  .pwa-install-banner.visible { display: flex; align-items: center; gap: 1rem; }
+  .pwa-install-banner .pwa-icon {
+    width: 44px;
+    height: 44px;
+    background: var(--accent);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    flex-shrink: 0;
+  }
+  .pwa-install-banner .pwa-text { flex: 1; }
+  .pwa-install-banner .pwa-text h4 { font-size: 0.9rem; font-family: 'DM Sans', sans-serif; font-weight: 600; margin-bottom: 0.1rem; }
+  .pwa-install-banner .pwa-text p { font-size: 0.75rem; opacity: 0.7; }
+  .pwa-install-banner .pwa-actions { display: flex; gap: 0.5rem; flex-shrink: 0; }
+  .pwa-install-banner .btn-install {
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .pwa-install-banner .btn-dismiss {
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.5);
+    font-size: 1.2rem;
+    cursor: pointer;
+    padding: 0.25rem;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+  /* ── OFFLINE INDICATOR ── */
+  .offline-bar {
+    display: none;
+    background: var(--fat);
+    color: white;
+    text-align: center;
+    padding: 0.35rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+  .offline-bar.visible { display: block; }
+</style>
+</head>
+<body>
+
+<!-- OFFLINE BAR -->
+<div class="offline-bar" id="offlineBar">📡 Mode hors ligne — Les données sont sauvegardées localement</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-content">
+    <h1>🥑 FMD Tracker</h1>
+    <p>Fasting Mimicking Diet — Protocole 7 jours</p>
+    <div class="header-badge" id="headerBadge">Configuration requise</div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- SETUP PANEL -->
+  <div class="setup-panel" id="setupPanel">
+    <h2>⚙️ Configuration</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Poids (kg)</label>
+        <input type="number" id="weightInput" placeholder="ex: 75" min="30" max="250" step="0.1">
+      </div>
+      <div class="form-group">
+        <label>Variante</label>
+        <select id="variantSelect">
+          <option value="standard">Standard (Longo)</option>
+          <option value="sportif">Sportif (ajusté)</option>
+        </select>
+      </div>
+      <div class="form-group" style="flex: 0 0 auto;">
+        <label>&nbsp;</label>
+        <button class="btn btn-primary" onclick="startFMD()">Démarrer le suivi</button>
+      </div>
+    </div>
+    <div class="info-box" id="macroPreview" style="display:none;"></div>
+  </div>
+
+  <!-- MAIN TRACKER (hidden until configured) -->
+  <div id="trackerSection" style="display:none;">
+
+    <!-- SUMMARY CARD -->
+    <div class="summary-card">
+      <h3>📊 Vue d'ensemble</h3>
+      <div class="summary-grid" id="summaryGrid"></div>
+    </div>
+
+    <!-- DAY TABS -->
+    <div class="tabs-nav" id="tabsNav"></div>
+
+    <!-- DAY PANELS -->
+    <div id="dayPanels"></div>
+  </div>
+
+</div>
+
+<!-- RESET MODAL -->
+<div class="modal-overlay" id="resetModal">
+  <div class="modal">
+    <h3>🔄 Réinitialiser ?</h3>
+    <p>Toutes les données du suivi seront effacées. Cette action est irréversible.</p>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeResetModal()">Annuler</button>
+      <button class="btn btn-danger" onclick="confirmReset()">Réinitialiser</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// FMD TRACKER — CORE DATA & LOGIC
+// ═══════════════════════════════════════
+
+const STORAGE_KEY = 'fmd_tracker_data';
+
+// ── FMD PROTOCOL DEFINITIONS ──
+// Standard Longo 7-day variant
+// Day 1: ~1100 kcal → ~14.7 kcal/kg for 75kg reference
+// Days 2-7: ~800 kcal → ~10.7 kcal/kg for 75kg reference
+// Macro ratios:
+//   Day 1: Protein 10%, Fat 56%, Carbs 34%
+//   Days 2-7: Protein 9%, Fat 44%, Carbs 47%
+
+const PROTOCOLS = {
+  standard: {
+    name: 'Standard (Longo)',
+    days: [
+      { label: 'Jour 1 — Transition', kcalPerKg: 14.7, protPct: 10, fatPct: 56, carbPct: 34 },
+      { label: 'Jour 2 — FMD', kcalPerKg: 10.7, protPct: 9, fatPct: 44, carbPct: 47 },
+      { label: 'Jour 3 — FMD', kcalPerKg: 10.7, protPct: 9, fatPct: 44, carbPct: 47 },
+      { label: 'Jour 4 — FMD', kcalPerKg: 10.7, protPct: 9, fatPct: 44, carbPct: 47 },
+      { label: 'Jour 5 — FMD', kcalPerKg: 10.7, protPct: 9, fatPct: 44, carbPct: 47 },
+      { label: 'Jour 6 — FMD', kcalPerKg: 10.7, protPct: 9, fatPct: 44, carbPct: 47 },
+      { label: 'Jour 7 — Réalimentation', kcalPerKg: 12.0, protPct: 10, fatPct: 50, carbPct: 40 },
+    ]
+  },
+  sportif: {
+    name: 'Sportif (ajusté)',
+    days: [
+      { label: 'Jour 1 — Transition', kcalPerKg: 16.0, protPct: 12, fatPct: 52, carbPct: 36 },
+      { label: 'Jour 2 — FMD', kcalPerKg: 12.0, protPct: 10, fatPct: 44, carbPct: 46 },
+      { label: 'Jour 3 — FMD', kcalPerKg: 12.0, protPct: 10, fatPct: 44, carbPct: 46 },
+      { label: 'Jour 4 — FMD', kcalPerKg: 12.0, protPct: 10, fatPct: 44, carbPct: 46 },
+      { label: 'Jour 5 — FMD', kcalPerKg: 12.0, protPct: 10, fatPct: 44, carbPct: 46 },
+      { label: 'Jour 6 — FMD', kcalPerKg: 11.0, protPct: 10, fatPct: 44, carbPct: 46 },
+      { label: 'Jour 7 — Réalimentation', kcalPerKg: 14.0, protPct: 12, fatPct: 48, carbPct: 40 },
+    ]
+  }
+};
+
+// ── FOOD DATABASE — COMPREHENSIVE FMD ──
+// Valeurs pour 100g ou portion indiquée. Sources: CIQUAL, USDA, fabricants
+let FOOD_DB = [
+
+  // ═══════════════════════════════════════
+  // 💊 COMPLÉMENTS FMD SPÉCIFIQUES
+  // ═══════════════════════════════════════
+  // Glycérine végétale (L-Drink DIY) — ~400 kcal/100g, classée comme glucide (glycérol = 4 kcal/g)
+  // Dosage ProLon: ~0.245g/kg de poids corporel/jour, jours 2-7
+  // Ex: 75kg → ~18.4g/jour → ~74 kcal. Diluer dans 750ml-1L d'eau, boire tout au long de la journée
+  { id: 'glycerine', name: 'Glycérine végétale (L-Drink)', icon: '💧', cal: 400, prot: 0, fat: 0, carb: 100, unit: 'g', portion: 18, category: '💊 compléments FMD',
+    note: 'Dose J2-7: ~0.245g/kg. Protège la masse maigre. Diluer dans 750ml eau.' },
+  // Huile MCT — 855 kcal/100ml, 95g lipides. Source: coco fractionnée
+  // Digestion rapide, source de cétones, n'active pas mTOR
+  { id: 'mct_oil', name: 'Huile MCT (C8/C10)', icon: '⚡', cal: 855, prot: 0, fat: 95.0, carb: 0, unit: 'ml', portion: 10, category: '💊 compléments FMD',
+    note: 'Énergie cétogène rapide. 1 cuillère à soupe ≈ 15ml ≈ 128 kcal' },
+  // Huile MCT poudre (souvent coupée avec fibre d'acacia ou maltodextrine)
+  { id: 'mct_powder', name: 'MCT poudre (C8)', icon: '⚡', cal: 650, prot: 0, fat: 60.0, carb: 30.0, unit: 'g', portion: 10, category: '💊 compléments FMD',
+    note: 'MCT en poudre. Mélanger dans soupe ou boisson.' },
+  // Oméga 3 DHA/EPA algal (capsule type ProLon NR-1)
+  { id: 'omega3_algal', name: 'Oméga 3 algal (DHA)', icon: '🐟', cal: 9, prot: 0, fat: 1.0, carb: 0, unit: 'caps', portion: 1, category: '💊 compléments FMD',
+    note: '1 capsule/jour. Oméga-3 vegan, DHA+EPA.' },
+  // Multivitamine (équivalent NR-1 ProLon)
+  { id: 'multivit', name: 'Multivitamine FMD', icon: '💊', cal: 3, prot: 0, fat: 0, carb: 0.5, unit: 'caps', portion: 1, category: '💊 compléments FMD',
+    note: '1/jour. Vitamines A, D, E, K, B, zinc, sélénium.' },
+  // Psyllium blond — mucilage, fibre soluble, satiété, transit
+  { id: 'psyllium', name: 'Psyllium blond (téguments)', icon: '🌾', cal: 210, prot: 2.0, fat: 0.6, carb: 85.0, unit: 'g', portion: 5, category: '💊 compléments FMD',
+    note: 'Fibre soluble. 5-10g/jour dans 250ml eau. Satiété + transit. Glucides = fibres non assimilables (0 net carb).' },
+
+  // ═══════════════════════════════════════
+  // 🥬 LÉGUMES
+  // ═══════════════════════════════════════
+  { id: 'avoc', name: 'Avocat', icon: '🥑', cal: 160, prot: 2.0, fat: 14.7, carb: 8.5, unit: 'g', portion: 100, category: '🥬 légumes' },
+  { id: 'olive_noir', name: 'Olives noires', icon: '🫒', cal: 115, prot: 0.8, fat: 10.7, carb: 6.3, unit: 'g', portion: 100, category: '🥬 légumes' },
+  { id: 'olive_vert', name: 'Olives vertes', icon: '🫒', cal: 145, prot: 1.0, fat: 15.3, carb: 3.8, unit: 'g', portion: 100, category: '🥬 légumes' },
+  { id: 'tomate', name: 'Tomate', icon: '🍅', cal: 18, prot: 0.9, fat: 0.2, carb: 3.9, unit: 'g', portion: 100, category: '🥬 légumes' },
+  { id: 'tomsech', name: 'Tomates séchées', icon: '🍅', cal: 258, prot: 14.1, fat: 3.0, carb: 43.5, unit: 'g', portion: 100, category: '🥬 légumes' },
+  { id: 'courg', name: 'Courgette', icon: '🥒', cal: 17, prot: 1.2, fat: 0.3, carb: 3.1, unit: 'g', portion: 100, category: '🥬 légumes' },
+  { id: 'concombre', name: 'Concombre', icon: '🥒', cal: 15, prot: 0.7, fat: 0.1, carb: 3.6, unit: 'g', portion: 100, category: '🥬 légumes' },
+  { id: 'brocoli', name: 'Brocoli', icon: '🥦', cal: 34, prot: 2.8, fat: 0.4, carb: 7.0, unit: 'g', portion: 100, category: '🥬 légumes' },
+  { id: 'epinard', name: 'Épinards', icon: '🥬', cal: 23, prot: 2.9, fat: 0.4, carb: 3.6, unit: 'g', portion: 100, category: '🥬 légumes' },
+  { id: 'kale', name: 'Chou kale', icon: '🥬', cal: 49, prot: 4.3, fat: 0.9, carb: 8.8, unit: 'g', portion: 100, category: '🥬 légumes' },
+  { id: 'choufleur', name: 'Chou-fleur', icon: '🥦', cal: 25, prot: 1.9, fat: 0.3, carb: 5.0, unit: 'g', portion: 100, category: '🥬 légumes' },
+  { id: 'chouvert', name: 'Chou vert', icon: '🥬', cal: 25, prot: 1.3, fat: 0.1, carb: 5.8, unit: 'g', portion: 100, category: '🥬 légumes' },
+  { id: 'champignon', name: 'Champignons', icon: '🍄', cal: 22, prot: 3.1, fat: 0.3, carb: 3.3, unit: 'g', portion: 100, category: '🥬 légumes' },
+  { id: 'shiitake', name: 'Shiitake (cuits)', icon: '🍄', cal: 56, prot: 1.6, fat: 0.2, carb: 14.0, unit: 'g', portion: 100, category: '🥬 légumes' },
+  { id: 'patdouce', name: 'Patate douce', icon: '🍠', cal: 86, prot: 1.6, fat: 0.1, carb: 20.1, unit: 'g', portion: 100, category: '🥬 légumes' },
+  { id: 'carotte', name: 'Carotte', icon: '🥕', cal: 41, prot: 0.9, fat: 0.2, carb: 9.6, unit: 'g', portion: 100, category: '🥬 légumes' },
+  { id: 'celeri', name: 'Céleri branche', icon: '🥬', cal: 16, prot: 0.7, fat: 0.2, carb: 3.0, unit: 'g', portion: 100, category: '🥬 légumes' },
+  { id: 'poivron', name: 'Poivron', icon: '🌶️', cal: 26, prot: 1.0, fat: 0.3, carb: 6.0, unit: 'g', portion: 100, category: '🥬 légumes' },
+  { id: 'oignon', name: 'Oignon', icon: '🧅', cal: 40, prot: 1.1, fat: 0.1, carb: 9.3, unit: 'g', portion: 100, category: '🥬 légumes' },
+  { id: 'ail', name: 'Ail', icon: '🧄', cal: 149, prot: 6.4, fat: 0.5, carb: 33.1, unit: 'g', portion: 5, category: '🥬 légumes' },
+  { id: 'courgebut', name: 'Courge butternut', icon: '🎃', cal: 45, prot: 1.0, fat: 0.1, carb: 11.7, unit: 'g', portion: 100, category: '🥬 légumes' },
+  { id: 'potimarr', name: 'Potimarron', icon: '🎃', cal: 63, prot: 1.1, fat: 0.1, carb: 15.0, unit: 'g', portion: 100, category: '🥬 légumes' },
+  { id: 'betterave', name: 'Betterave (cuite)', icon: '🟣', cal: 44, prot: 1.7, fat: 0.2, carb: 10.0, unit: 'g', portion: 100, category: '🥬 légumes' },
+  { id: 'fenouil', name: 'Fenouil', icon: '🌿', cal: 31, prot: 1.2, fat: 0.2, carb: 7.3, unit: 'g', portion: 100, category: '🥬 légumes' },
+  { id: 'asperge', name: 'Asperges', icon: '🌿', cal: 20, prot: 2.2, fat: 0.1, carb: 3.9, unit: 'g', portion: 100, category: '🥬 légumes' },
+  { id: 'artichaut', name: 'Artichaut (cuit)', icon: '🌿', cal: 47, prot: 3.3, fat: 0.2, carb: 10.5, unit: 'g', portion: 100, category: '🥬 légumes' },
+  { id: 'haricvert', name: 'Haricots verts', icon: '🫛', cal: 31, prot: 1.8, fat: 0.1, carb: 7.0, unit: 'g', portion: 100, category: '🥬 légumes' },
+  { id: 'radis', name: 'Radis', icon: '🟣', cal: 16, prot: 0.7, fat: 0.1, carb: 3.4, unit: 'g', portion: 100, category: '🥬 légumes' },
+  { id: 'roquette', name: 'Roquette', icon: '🥬', cal: 25, prot: 2.6, fat: 0.7, carb: 3.7, unit: 'g', portion: 100, category: '🥬 légumes' },
+
+  // ═══════════════════════════════════════
+  // 🌰 NOIX & GRAINES
+  // ═══════════════════════════════════════
+  { id: 'amande', name: 'Amandes', icon: '🌰', cal: 579, prot: 21.2, fat: 49.9, carb: 21.6, unit: 'g', portion: 20, category: '🌰 noix & graines' },
+  { id: 'noix', name: 'Noix', icon: '🌰', cal: 654, prot: 15.2, fat: 65.2, carb: 13.7, unit: 'g', portion: 20, category: '🌰 noix & graines' },
+  { id: 'noisette', name: 'Noisettes', icon: '🌰', cal: 628, prot: 15.0, fat: 60.8, carb: 16.7, unit: 'g', portion: 20, category: '🌰 noix & graines' },
+  { id: 'noixcaj', name: 'Noix de cajou', icon: '🌰', cal: 553, prot: 18.2, fat: 43.9, carb: 30.2, unit: 'g', portion: 20, category: '🌰 noix & graines' },
+  { id: 'noixmac', name: 'Noix de macadamia', icon: '🌰', cal: 718, prot: 7.9, fat: 75.8, carb: 13.8, unit: 'g', portion: 20, category: '🌰 noix & graines' },
+  { id: 'noixbres', name: 'Noix du Brésil', icon: '🌰', cal: 656, prot: 14.3, fat: 66.4, carb: 12.3, unit: 'g', portion: 15, category: '🌰 noix & graines' },
+  { id: 'pistache', name: 'Pistaches', icon: '🌰', cal: 560, prot: 20.2, fat: 45.3, carb: 27.2, unit: 'g', portion: 20, category: '🌰 noix & graines' },
+  { id: 'noixpecan', name: 'Noix de pécan', icon: '🌰', cal: 691, prot: 9.2, fat: 72.0, carb: 13.9, unit: 'g', portion: 20, category: '🌰 noix & graines' },
+  { id: 'lin', name: 'Graines de lin', icon: '🌱', cal: 534, prot: 18.3, fat: 42.2, carb: 28.9, unit: 'g', portion: 10, category: '🌰 noix & graines' },
+  { id: 'chia', name: 'Graines de chia', icon: '🌱', cal: 486, prot: 16.5, fat: 30.7, carb: 42.1, unit: 'g', portion: 10, category: '🌰 noix & graines' },
+  { id: 'sesame', name: 'Graines de sésame', icon: '🌱', cal: 573, prot: 17.7, fat: 49.7, carb: 23.5, unit: 'g', portion: 10, category: '🌰 noix & graines' },
+  { id: 'tournesol', name: 'Graines de tournesol', icon: '🌻', cal: 584, prot: 20.8, fat: 51.5, carb: 20.0, unit: 'g', portion: 15, category: '🌰 noix & graines' },
+  { id: 'courge_gr', name: 'Graines de courge', icon: '🌱', cal: 559, prot: 30.2, fat: 49.1, carb: 10.7, unit: 'g', portion: 15, category: '🌰 noix & graines' },
+  { id: 'chanvre_gr', name: 'Graines de chanvre', icon: '🌱', cal: 553, prot: 31.6, fat: 48.8, carb: 8.7, unit: 'g', portion: 15, category: '🌰 noix & graines' },
+  { id: 'tahin', name: 'Tahini (purée sésame)', icon: '🫙', cal: 595, prot: 17.0, fat: 53.8, carb: 21.2, unit: 'g', portion: 15, category: '🌰 noix & graines' },
+  { id: 'puramande', name: 'Purée d\'amandes', icon: '🫙', cal: 614, prot: 18.6, fat: 55.5, carb: 18.7, unit: 'g', portion: 15, category: '🌰 noix & graines' },
+
+  // ═══════════════════════════════════════
+  // 🫒 HUILES & MATIÈRES GRASSES
+  // ═══════════════════════════════════════
+  { id: 'ho', name: 'Huile d\'olive extra vierge', icon: '🫒', cal: 884, prot: 0, fat: 100, carb: 0, unit: 'ml', portion: 10, category: '🫒 huiles & graisses' },
+  { id: 'hcoco', name: 'Huile de coco', icon: '🥥', cal: 862, prot: 0, fat: 100, carb: 0, unit: 'ml', portion: 10, category: '🫒 huiles & graisses' },
+  { id: 'hlin', name: 'Huile de lin', icon: '🌱', cal: 884, prot: 0, fat: 100, carb: 0, unit: 'ml', portion: 5, category: '🫒 huiles & graisses' },
+  { id: 'hnoix', name: 'Huile de noix', icon: '🌰', cal: 884, prot: 0, fat: 100, carb: 0, unit: 'ml', portion: 5, category: '🫒 huiles & graisses' },
+  { id: 'havocat', name: 'Huile d\'avocat', icon: '🥑', cal: 884, prot: 0, fat: 100, carb: 0, unit: 'ml', portion: 10, category: '🫒 huiles & graisses' },
+  { id: 'hsesame', name: 'Huile de sésame', icon: '🌱', cal: 884, prot: 0, fat: 100, carb: 0, unit: 'ml', portion: 5, category: '🫒 huiles & graisses' },
+  { id: 'hcolza', name: 'Huile de colza', icon: '🌿', cal: 884, prot: 0, fat: 100, carb: 0, unit: 'ml', portion: 10, category: '🫒 huiles & graisses' },
+
+  // ═══════════════════════════════════════
+  // 🍎 FRUITS
+  // ═══════════════════════════════════════
+  { id: 'pomme', name: 'Pomme', icon: '🍎', cal: 52, prot: 0.3, fat: 0.2, carb: 13.8, unit: 'g', portion: 150, category: '🍎 fruits' },
+  { id: 'myrtille', name: 'Myrtilles', icon: '🫐', cal: 57, prot: 0.7, fat: 0.3, carb: 14.5, unit: 'g', portion: 80, category: '🍎 fruits' },
+  { id: 'framboise', name: 'Framboises', icon: '🫐', cal: 52, prot: 1.2, fat: 0.7, carb: 11.9, unit: 'g', portion: 80, category: '🍎 fruits' },
+  { id: 'fraise', name: 'Fraises', icon: '🍓', cal: 32, prot: 0.7, fat: 0.3, carb: 7.7, unit: 'g', portion: 100, category: '🍎 fruits' },
+  { id: 'citron', name: 'Citron (jus)', icon: '🍋', cal: 22, prot: 0.4, fat: 0.2, carb: 6.9, unit: 'ml', portion: 30, category: '🍎 fruits' },
+  { id: 'orange', name: 'Orange', icon: '🍊', cal: 47, prot: 0.9, fat: 0.1, carb: 11.8, unit: 'g', portion: 150, category: '🍎 fruits' },
+  { id: 'kiwi', name: 'Kiwi', icon: '🥝', cal: 61, prot: 1.1, fat: 0.5, carb: 14.7, unit: 'g', portion: 75, category: '🍎 fruits' },
+  { id: 'banane', name: 'Banane', icon: '🍌', cal: 89, prot: 1.1, fat: 0.3, carb: 22.8, unit: 'g', portion: 120, category: '🍎 fruits' },
+  { id: 'poire', name: 'Poire', icon: '🍐', cal: 57, prot: 0.4, fat: 0.1, carb: 15.2, unit: 'g', portion: 150, category: '🍎 fruits' },
+  { id: 'mure', name: 'Mûres', icon: '🫐', cal: 43, prot: 1.4, fat: 0.5, carb: 9.6, unit: 'g', portion: 80, category: '🍎 fruits' },
+  { id: 'grenade', name: 'Grenade (graines)', icon: '🍎', cal: 83, prot: 1.7, fat: 1.2, carb: 18.7, unit: 'g', portion: 80, category: '🍎 fruits' },
+  { id: 'datte', name: 'Datte medjool', icon: '🌴', cal: 277, prot: 1.8, fat: 0.2, carb: 75.0, unit: 'g', portion: 25, category: '🍎 fruits' },
+  { id: 'figue_sec', name: 'Figues séchées', icon: '🌿', cal: 249, prot: 3.3, fat: 0.9, carb: 63.9, unit: 'g', portion: 30, category: '🍎 fruits' },
+
+  // ═══════════════════════════════════════
+  // 🍜 SOUPES & BOUILLONS
+  // ═══════════════════════════════════════
+  { id: 'bouillon', name: 'Bouillon de légumes', icon: '🍵', cal: 7, prot: 0.3, fat: 0.2, carb: 1.1, unit: 'ml', portion: 250, category: '🍜 soupes & bouillons' },
+  { id: 'bouillon_os', name: 'Bouillon d\'os', icon: '🦴', cal: 17, prot: 3.6, fat: 0.2, carb: 0.3, unit: 'ml', portion: 250, category: '🍜 soupes & bouillons' },
+  { id: 'souptom', name: 'Soupe de tomate maison', icon: '🍅', cal: 30, prot: 0.8, fat: 0.7, carb: 5.5, unit: 'ml', portion: 250, category: '🍜 soupes & bouillons' },
+  { id: 'soupmiso', name: 'Soupe miso', icon: '🍜', cal: 40, prot: 3.0, fat: 1.0, carb: 5.0, unit: 'ml', portion: 250, category: '🍜 soupes & bouillons' },
+  { id: 'soupchamp', name: 'Soupe champignons', icon: '🍄', cal: 35, prot: 1.2, fat: 1.5, carb: 4.5, unit: 'ml', portion: 250, category: '🍜 soupes & bouillons' },
+  { id: 'soupbutternut', name: 'Soupe butternut', icon: '🎃', cal: 42, prot: 0.8, fat: 1.0, carb: 8.0, unit: 'ml', portion: 250, category: '🍜 soupes & bouillons' },
+  { id: 'soupcourg', name: 'Soupe courgette', icon: '🥒', cal: 25, prot: 0.8, fat: 0.8, carb: 3.5, unit: 'ml', portion: 250, category: '🍜 soupes & bouillons' },
+  { id: 'soupbrocoli', name: 'Soupe brocoli-épinard', icon: '🥦', cal: 38, prot: 2.5, fat: 1.0, carb: 5.0, unit: 'ml', portion: 250, category: '🍜 soupes & bouillons' },
+  { id: 'soupminest', name: 'Minestrone (sans pâtes)', icon: '🍲', cal: 45, prot: 1.5, fat: 1.2, carb: 7.5, unit: 'ml', portion: 250, category: '🍜 soupes & bouillons' },
+
+  // ═══════════════════════════════════════
+  // 🌾 CÉRÉALES & LÉGUMINEUSES
+  // ═══════════════════════════════════════
+  { id: 'quinoa', name: 'Quinoa (cuit)', icon: '🌾', cal: 120, prot: 4.4, fat: 1.9, carb: 21.3, unit: 'g', portion: 80, category: '🌾 céréales & légumineuses' },
+  { id: 'riz_comp', name: 'Riz complet (cuit)', icon: '🍚', cal: 111, prot: 2.6, fat: 0.9, carb: 23.0, unit: 'g', portion: 80, category: '🌾 céréales & légumineuses' },
+  { id: 'sarrasin', name: 'Sarrasin (cuit)', icon: '🌾', cal: 92, prot: 3.4, fat: 0.6, carb: 19.9, unit: 'g', portion: 80, category: '🌾 céréales & légumineuses' },
+  { id: 'avoine', name: 'Flocons d\'avoine (crus)', icon: '🌾', cal: 389, prot: 16.9, fat: 6.9, carb: 66.3, unit: 'g', portion: 30, category: '🌾 céréales & légumineuses' },
+  { id: 'avoine_inst', name: 'Avoine instantanée', icon: '🌾', cal: 375, prot: 13.0, fat: 6.5, carb: 67.7, unit: 'g', portion: 30, category: '🌾 céréales & légumineuses' },
+  { id: 'farine_patdouce', name: 'Farine de patate douce', icon: '🍠', cal: 340, prot: 3.5, fat: 0.5, carb: 80.0, unit: 'g', portion: 20, category: '🌾 céréales & légumineuses' },
+  { id: 'lentille', name: 'Lentilles (cuites)', icon: '🫘', cal: 116, prot: 9.0, fat: 0.4, carb: 20.1, unit: 'g', portion: 80, category: '🌾 céréales & légumineuses' },
+  { id: 'lentcorail', name: 'Lentilles corail (cuites)', icon: '🫘', cal: 100, prot: 7.6, fat: 0.4, carb: 17.5, unit: 'g', portion: 80, category: '🌾 céréales & légumineuses' },
+  { id: 'poischiche', name: 'Pois chiches (cuits)', icon: '🫘', cal: 164, prot: 8.9, fat: 2.6, carb: 27.4, unit: 'g', portion: 80, category: '🌾 céréales & légumineuses' },
+  { id: 'haricblanc', name: 'Haricots blancs (cuits)', icon: '🫘', cal: 139, prot: 9.7, fat: 0.5, carb: 25.1, unit: 'g', portion: 80, category: '🌾 céréales & légumineuses' },
+  { id: 'haricnoir', name: 'Haricots noirs (cuits)', icon: '🫘', cal: 132, prot: 8.9, fat: 0.5, carb: 23.7, unit: 'g', portion: 80, category: '🌾 céréales & légumineuses' },
+  { id: 'edamame', name: 'Edamame', icon: '🫛', cal: 122, prot: 11.9, fat: 5.2, carb: 8.6, unit: 'g', portion: 80, category: '🌾 céréales & légumineuses' },
+  { id: 'paincomp', name: 'Pain complet', icon: '🍞', cal: 247, prot: 13.0, fat: 3.4, carb: 41.3, unit: 'g', portion: 30, category: '🌾 céréales & légumineuses' },
+
+  // ═══════════════════════════════════════
+  // 🧂 CONDIMENTS & AROMATES
+  // ═══════════════════════════════════════
+  { id: 'levure_nut', name: 'Levure nutritionnelle', icon: '✨', cal: 335, prot: 50.0, fat: 4.0, carb: 25.0, unit: 'g', portion: 5, category: '🧂 condiments' },
+  { id: 'curcuma', name: 'Curcuma (poudre)', icon: '🟡', cal: 354, prot: 7.8, fat: 9.9, carb: 64.9, unit: 'g', portion: 3, category: '🧂 condiments' },
+  { id: 'gingembre', name: 'Gingembre frais', icon: '🟡', cal: 80, prot: 1.8, fat: 0.8, carb: 17.8, unit: 'g', portion: 5, category: '🧂 condiments' },
+  { id: 'vinaigre_c', name: 'Vinaigre de cidre', icon: '🍎', cal: 21, prot: 0, fat: 0, carb: 0.9, unit: 'ml', portion: 15, category: '🧂 condiments' },
+  { id: 'sauce_soja', name: 'Sauce soja (tamari)', icon: '🫙', cal: 60, prot: 10.5, fat: 0.1, carb: 5.6, unit: 'ml', portion: 15, category: '🧂 condiments' },
+  { id: 'miso', name: 'Pâte de miso', icon: '🫙', cal: 199, prot: 11.7, fat: 6.0, carb: 26.5, unit: 'g', portion: 10, category: '🧂 condiments' },
+  { id: 'choucroute', name: 'Choucroute (lactofermentée)', icon: '🥬', cal: 19, prot: 0.9, fat: 0.1, carb: 4.3, unit: 'g', portion: 50, category: '🧂 condiments' },
+  { id: 'spiruline', name: 'Spiruline (poudre)', icon: '🌊', cal: 290, prot: 57.5, fat: 7.7, carb: 23.9, unit: 'g', portion: 5, category: '🧂 condiments' },
+
+  // ═══════════════════════════════════════
+  // ☕ BOISSONS
+  // ═══════════════════════════════════════
+  { id: 'thev', name: 'Thé vert', icon: '🍵', cal: 1, prot: 0, fat: 0, carb: 0.2, unit: 'ml', portion: 250, category: '☕ boissons' },
+  { id: 'thebl', name: 'Thé blanc', icon: '🍵', cal: 1, prot: 0, fat: 0, carb: 0.1, unit: 'ml', portion: 250, category: '☕ boissons' },
+  { id: 'tisane', name: 'Tisane / Infusion', icon: '🍵', cal: 1, prot: 0, fat: 0, carb: 0.1, unit: 'ml', portion: 250, category: '☕ boissons' },
+  { id: 'cafe', name: 'Café noir', icon: '☕', cal: 2, prot: 0.1, fat: 0, carb: 0, unit: 'ml', portion: 250, category: '☕ boissons' },
+  { id: 'hibiscus', name: 'Infusion hibiscus', icon: '🌺', cal: 2, prot: 0, fat: 0, carb: 0.4, unit: 'ml', portion: 250, category: '☕ boissons' },
+  { id: 'menthe', name: 'Infusion menthe', icon: '🌿', cal: 1, prot: 0, fat: 0, carb: 0.1, unit: 'ml', portion: 250, category: '☕ boissons' },
+  { id: 'eau_coco', name: 'Eau de coco', icon: '🥥', cal: 19, prot: 0.7, fat: 0.2, carb: 3.7, unit: 'ml', portion: 250, category: '☕ boissons' },
+
+  // ═══════════════════════════════════════
+  // 🍫 AUTRES ALIMENTS FMD
+  // ═══════════════════════════════════════
+  { id: 'choco90', name: 'Chocolat noir 90%', icon: '🍫', cal: 592, prot: 14.3, fat: 55.0, carb: 14.0, unit: 'g', portion: 10, category: '🍫 autres' },
+  { id: 'choco85', name: 'Chocolat noir 85%', icon: '🍫', cal: 560, prot: 12.0, fat: 50.0, carb: 20.0, unit: 'g', portion: 10, category: '🍫 autres' },
+  { id: 'cacao_cru', name: 'Poudre cacao cru', icon: '🍫', cal: 228, prot: 19.6, fat: 13.7, carb: 58.0, unit: 'g', portion: 10, category: '🍫 autres' },
+  { id: 'coco_rape', name: 'Noix de coco râpée', icon: '🥥', cal: 660, prot: 6.9, fat: 64.5, carb: 23.7, unit: 'g', portion: 15, category: '🍫 autres' },
+  { id: 'lait_coco', name: 'Lait de coco', icon: '🥥', cal: 197, prot: 2.3, fat: 21.3, carb: 2.8, unit: 'ml', portion: 50, category: '🍫 autres' },
+  { id: 'tofu', name: 'Tofu nature', icon: '🧈', cal: 76, prot: 8.1, fat: 4.8, carb: 1.9, unit: 'g', portion: 100, category: '🍫 autres' },
+  { id: 'tempeh', name: 'Tempeh', icon: '🧈', cal: 192, prot: 20.3, fat: 10.8, carb: 7.6, unit: 'g', portion: 80, category: '🍫 autres' },
+  { id: 'nori', name: 'Algue nori (feuille)', icon: '🌊', cal: 35, prot: 5.8, fat: 0.3, carb: 5.1, unit: 'g', portion: 3, category: '🍫 autres' },
+  { id: 'wakame', name: 'Algue wakame', icon: '🌊', cal: 45, prot: 3.0, fat: 0.6, carb: 9.1, unit: 'g', portion: 5, category: '🍫 autres' },
+  { id: 'miel', name: 'Miel (petite quantité)', icon: '🍯', cal: 304, prot: 0.3, fat: 0, carb: 82.4, unit: 'g', portion: 5, category: '🍫 autres' },
+];
+
+// ── STATE ──
+let state = {
+  configured: false,
+  weight: 0,
+  variant: 'standard',
+  currentDay: 0,
+  days: [] // each: { foods: [ { foodId, qty, cal, prot, fat, carb } ] }
+};
+
+// ── INIT ──
+function init() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    try {
+      state = JSON.parse(saved);
+      if (state.configured) {
+        renderTracker();
+      }
+    } catch (e) {
+      console.error('Failed to load state', e);
+    }
+  }
+
+  // Preview macros on input change
+  document.getElementById('weightInput').addEventListener('input', previewMacros);
+  document.getElementById('variantSelect').addEventListener('change', previewMacros);
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+// ── MACRO CALCULATIONS ──
+function calcDayTargets(dayIndex) {
+  const protocol = PROTOCOLS[state.variant];
+  const dayDef = protocol.days[dayIndex];
+  const kcal = Math.round(dayDef.kcalPerKg * state.weight);
+  const protG = Math.round((kcal * dayDef.protPct / 100) / 4);
+  const fatG = Math.round((kcal * dayDef.fatPct / 100) / 9);
+  const carbG = Math.round((kcal * dayDef.carbPct / 100) / 4);
+  return { kcal, protG, fatG, carbG, label: dayDef.label, protPct: dayDef.protPct, fatPct: dayDef.fatPct, carbPct: dayDef.carbPct };
+}
+
+function calcDayConsumed(dayIndex) {
+  const foods = state.days[dayIndex]?.foods || [];
+  return foods.reduce((acc, f) => ({
+    cal: acc.cal + f.cal,
+    prot: acc.prot + f.prot,
+    fat: acc.fat + f.fat,
+    carb: acc.carb + f.carb
+  }), { cal: 0, prot: 0, fat: 0, carb: 0 });
+}
+
+// ── PREVIEW ──
+function previewMacros() {
+  const w = parseFloat(document.getElementById('weightInput').value);
+  const v = document.getElementById('variantSelect').value;
+  const preview = document.getElementById('macroPreview');
+
+  if (!w || w < 30) {
+    preview.style.display = 'none';
+    return;
+  }
+
+  const protocol = PROTOCOLS[v];
+  const d1 = protocol.days[0];
+  const d2 = protocol.days[1];
+  const cal1 = Math.round(d1.kcalPerKg * w);
+  const cal2 = Math.round(d2.kcalPerKg * w);
+
+  preview.style.display = 'block';
+  const glycDose = Math.round(w * 0.245 * 10) / 10;
+  const glycCal = Math.round(glycDose * 4);
+  preview.innerHTML = `
+    <strong>Aperçu pour ${w} kg — ${protocol.name}</strong><br>
+    Jour 1 : <strong>${cal1} kcal</strong> (P ${d1.protPct}% · L ${d1.fatPct}% · G ${d1.carbPct}%)<br>
+    Jours 2-6 : <strong>${cal2} kcal</strong> (P ${d2.protPct}% · L ${d2.fatPct}% · G ${d2.carbPct}%)<br>
+    Jour 7 : <strong>${Math.round(protocol.days[6].kcalPerKg * w)} kcal</strong> (réalimentation progressive)<br>
+    <br>💧 <strong>L-Drink DIY (J2-7)</strong> : ${glycDose}g glycérine/jour → ${glycCal} kcal (diluer dans 750ml-1L d'eau)
+  `;
+}
+
+// ── START FMD ──
+function startFMD() {
+  const w = parseFloat(document.getElementById('weightInput').value);
+  const v = document.getElementById('variantSelect').value;
+
+  if (!w || w < 30 || w > 250) {
+    alert('Veuillez entrer un poids valide (30-250 kg)');
+    return;
+  }
+
+  state.configured = true;
+  state.weight = w;
+  state.variant = v;
+  state.currentDay = 0;
+  state.days = Array.from({ length: 7 }, () => ({ foods: [] }));
+
+  saveState();
+  renderTracker();
+}
+
+// ── RENDER TRACKER ──
+function renderTracker() {
+  document.getElementById('setupPanel').style.display = 'none';
+  document.getElementById('trackerSection').style.display = 'block';
+  document.getElementById('headerBadge').textContent = `${state.weight} kg · ${PROTOCOLS[state.variant].name}`;
+
+  renderSummary();
+  renderTabs();
+  renderDayPanels();
+  showDay(state.currentDay);
+}
+
+// ── SUMMARY ──
+function renderSummary() {
+  const grid = document.getElementById('summaryGrid');
+  grid.innerHTML = '';
+
+  for (let i = 0; i < 7; i++) {
+    const targets = calcDayTargets(i);
+    const consumed = calcDayConsumed(i);
+    const pct = targets.kcal > 0 ? Math.round((consumed.cal / targets.kcal) * 100) : 0;
+    const hasFood = state.days[i]?.foods.length > 0;
+    const isCurrent = i === state.currentDay;
+
+    const div = document.createElement('div');
+    div.className = `summary-day${isCurrent ? ' current' : ''}${(pct >= 80 && hasFood) ? ' completed' : ''}`;
+    div.innerHTML = `
+      <div class="sd-label">J${i + 1}</div>
+      <div class="sd-cal">${consumed.cal > 0 ? consumed.cal : '—'}</div>
+      <div class="sd-status">${pct >= 80 && hasFood ? '✓' : pct > 0 ? `${pct}%` : '·'}</div>
+    `;
+    div.onclick = () => showDay(i);
+    div.style.cursor = 'pointer';
+    grid.appendChild(div);
+  }
+}
+
+// ── TABS ──
+function renderTabs() {
+  const nav = document.getElementById('tabsNav');
+  nav.innerHTML = '';
+
+  for (let i = 0; i < 7; i++) {
+    const consumed = calcDayConsumed(i);
+    const hasFood = consumed.cal > 0;
+    const btn = document.createElement('button');
+    btn.className = `tab-btn${i === state.currentDay ? ' active' : ''}`;
+    btn.innerHTML = `J${i + 1}${hasFood ? '<span class="tab-check"></span>' : ''}`;
+    btn.onclick = () => showDay(i);
+    nav.appendChild(btn);
+  }
+
+  // Reset button
+  const resetBtn = document.createElement('button');
+  resetBtn.className = 'tab-btn';
+  resetBtn.innerHTML = '🔄';
+  resetBtn.onclick = () => document.getElementById('resetModal').classList.add('visible');
+  resetBtn.style.flex = '0 0 auto';
+  resetBtn.style.padding = '0.65rem 0.75rem';
+  nav.appendChild(resetBtn);
+}
+
+// ── SHOW DAY ──
+function showDay(dayIndex) {
+  state.currentDay = dayIndex;
+  saveState();
+
+  // Update tabs
+  document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+    btn.classList.toggle('active', i === dayIndex);
+  });
+
+  // Update panels
+  document.querySelectorAll('.day-panel').forEach((p, i) => {
+    p.classList.toggle('active', i === dayIndex);
+  });
+
+  renderSummary();
+}
+
+// ── DAY PANELS ──
+function renderDayPanels() {
+  const container = document.getElementById('dayPanels');
+  container.innerHTML = '';
+
+  for (let i = 0; i < 7; i++) {
+    const panel = document.createElement('div');
+    panel.className = `day-panel${i === state.currentDay ? ' active' : ''}`;
+    panel.id = `dayPanel${i}`;
+    panel.innerHTML = buildDayHTML(i);
+    container.appendChild(panel);
+  }
+}
+
+function buildDayHTML(dayIndex) {
+  const t = calcDayTargets(dayIndex);
+  const c = calcDayConsumed(dayIndex);
+
+  const pctCal = Math.min(Math.round((c.cal / t.kcal) * 100), 100);
+  const pctProt = Math.min(Math.round((c.prot / t.protG) * 100), 100);
+  const pctFat = Math.min(Math.round((c.fat / t.fatG) * 100), 100);
+  const pctCarb = Math.min(Math.round((c.carb / t.carbG) * 100), 100);
+
+  const overCal = c.cal > t.kcal;
+  const overProt = c.prot > t.protG;
+  const overFat = c.fat > t.fatG;
+  const overCarb = c.carb > t.carbG;
+
+  const foods = state.days[dayIndex]?.foods || [];
+
+  let foodListHTML = '';
+  if (foods.length === 0) {
+    foodListHTML = `<div class="empty-state"><div class="icon">🍽️</div><p>Aucun aliment ajouté pour ce jour</p></div>`;
+  } else {
+    foodListHTML = foods.map((f, fi) => {
+      const foodDef = FOOD_DB.find(fd => fd.id === f.foodId);
+      return `
+        <div class="food-entry">
+          <div class="food-icon" style="background:${getCatColor(foodDef?.category)}">${foodDef?.icon || '🍽️'}</div>
+          <div class="food-info">
+            <div class="food-name">${foodDef?.name || f.foodId}</div>
+            <div class="food-qty">${f.qty} ${foodDef?.unit || 'g'}</div>
+          </div>
+          <div class="food-macros">
+            <span class="macro-cal">${Math.round(f.cal)}</span>
+            <span class="macro-prot">${f.prot.toFixed(1)}p</span>
+            <span class="macro-fat">${f.fat.toFixed(1)}l</span>
+            <span class="macro-carb">${f.carb.toFixed(1)}g</span>
+          </div>
+          <button class="food-delete" onclick="removeFood(${dayIndex}, ${fi})">✕</button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // Glycerine dose reminder for days 2-7
+  const glycNote = dayIndex >= 1 ? (() => {
+    const glycDose = Math.round(state.weight * 0.245 * 10) / 10;
+    const glycCal = Math.round(glycDose * 4);
+    return `<div style="background:#E8E0F8;border-radius:var(--radius-sm);padding:0.6rem 0.9rem;margin-bottom:1rem;font-size:0.8rem;color:#5B4A8A;">
+      💧 <strong>L-Drink recommandé</strong> : ${glycDose}g glycérine (${glycCal} kcal) dans 750ml-1L d'eau, à boire au long de la journée.
+      ${dayIndex === 6 ? '⚠️ Jour de réalimentation : le L-Drink est optionnel.' : ''}
+    </div>`;
+  })() : '';
+
+  return `
+    <h3 style="font-size:1.1rem; margin-bottom:0.5rem;">${t.label}</h3>
+    <p style="font-size:0.8rem; color:var(--text-light); margin-bottom:1rem;">
+      Objectif : ${t.kcal} kcal · P ${t.protPct}% · L ${t.fatPct}% · G ${t.carbPct}%
+    </p>
+
+    ${glycNote}
+
+    <!-- Targets -->
+    <div class="targets-grid">
+      <div class="target-card cal">
+        <div class="label">Calories</div>
+        <div class="value">${t.kcal}</div>
+        <div class="unit">kcal</div>
+        <div class="consumed" style="color:${overCal ? 'var(--danger)' : 'var(--calories)'}">${c.cal} / ${t.kcal}</div>
+      </div>
+      <div class="target-card prot">
+        <div class="label">Protéines</div>
+        <div class="value">${t.protG}</div>
+        <div class="unit">g</div>
+        <div class="consumed" style="color:${overProt ? 'var(--danger)' : 'var(--protein)'}">${c.prot.toFixed(1)} / ${t.protG}</div>
+      </div>
+      <div class="target-card fat">
+        <div class="label">Lipides</div>
+        <div class="value">${t.fatG}</div>
+        <div class="unit">g</div>
+        <div class="consumed" style="color:${overFat ? 'var(--danger)' : 'var(--fat)'}">${c.fat.toFixed(1)} / ${t.fatG}</div>
+      </div>
+      <div class="target-card carb">
+        <div class="label">Glucides</div>
+        <div class="value">${t.carbG}</div>
+        <div class="unit">g</div>
+        <div class="consumed" style="color:${overCarb ? 'var(--danger)' : 'var(--carbs)'}">${c.carb.toFixed(1)} / ${t.carbG}</div>
+      </div>
+    </div>
+
+    <!-- Progress -->
+    <div class="progress-section">
+      <div class="progress-item">
+        <div class="progress-header"><span class="name">Calories</span><span class="values">${c.cal} / ${t.kcal} kcal</span></div>
+        <div class="progress-bar"><div class="progress-fill ${overCal ? 'over' : 'cal'}" style="width:${pctCal}%"></div></div>
+      </div>
+      <div class="progress-item">
+        <div class="progress-header"><span class="name">Protéines</span><span class="values">${c.prot.toFixed(1)} / ${t.protG} g</span></div>
+        <div class="progress-bar"><div class="progress-fill ${overProt ? 'over' : 'prot'}" style="width:${pctProt}%"></div></div>
+      </div>
+      <div class="progress-item">
+        <div class="progress-header"><span class="name">Lipides</span><span class="values">${c.fat.toFixed(1)} / ${t.fatG} g</span></div>
+        <div class="progress-bar"><div class="progress-fill ${overFat ? 'over' : 'fat'}" style="width:${pctFat}%"></div></div>
+      </div>
+      <div class="progress-item">
+        <div class="progress-header"><span class="name">Glucides</span><span class="values">${c.carb.toFixed(1)} / ${t.carbG} g</span></div>
+        <div class="progress-bar"><div class="progress-fill ${overCarb ? 'over' : 'carb'}" style="width:${pctCarb}%"></div></div>
+      </div>
+    </div>
+
+    <!-- Food Log -->
+    <div class="food-log">
+      <h3>
+        <span>🍽️ Aliments</span>
+        <span style="font-family:'DM Sans'; font-size:0.8rem; font-weight:400; color:var(--text-light)">${foods.length} item${foods.length > 1 ? 's' : ''}</span>
+      </h3>
+      ${foodListHTML}
+
+      <!-- Add food -->
+      <div class="add-food-section">
+        <div class="search-container">
+          <span class="search-icon">🔍</span>
+          <input type="text" placeholder="Rechercher un aliment..." 
+                 id="search${dayIndex}" 
+                 oninput="searchFood(${dayIndex}, this.value)"
+                 onfocus="searchFood(${dayIndex}, this.value)"
+                 autocomplete="off">
+        </div>
+        <div class="search-results" id="results${dayIndex}"></div>
+        <div class="qty-row" id="qtyRow${dayIndex}">
+          <span class="selected-food" id="selectedName${dayIndex}"></span>
+          <input type="number" id="qtyInput${dayIndex}" value="100" min="1" step="1" placeholder="Qté">
+          <span class="unit-label" id="unitLabel${dayIndex}">g</span>
+          <button class="btn btn-primary btn-sm" onclick="addSelectedFood(${dayIndex})">＋ Ajouter</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ── FOOD SEARCH ──
+let selectedFoodId = {};
+
+function searchFood(dayIndex, query) {
+  const resultsEl = document.getElementById(`results${dayIndex}`);
+  if (!query || query.length < 1) {
+    // Show all foods grouped
+    showAllFoods(dayIndex);
+    return;
+  }
+
+  const q = query.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const results = FOOD_DB.filter(f => {
+    const name = f.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return name.includes(q);
+  });
+
+  if (results.length === 0) {
+    resultsEl.innerHTML = '<div style="padding:1rem;text-align:center;color:var(--text-muted);font-size:0.85rem;">Aucun résultat</div>';
+    resultsEl.classList.add('visible');
+    return;
+  }
+
+  resultsEl.innerHTML = results.map(f => `
+    <div class="search-result-item" onclick="selectFood(${dayIndex}, '${f.id}')">
+      <div>
+        <span class="sr-name">${f.icon} ${f.name}</span>
+      </div>
+      <div class="sr-detail">${f.cal} kcal / ${f.portion}${f.unit}</div>
+    </div>
+  `).join('');
+  resultsEl.classList.add('visible');
+}
+
+function showAllFoods(dayIndex) {
+  const resultsEl = document.getElementById(`results${dayIndex}`);
+  const categories = [...new Set(FOOD_DB.map(f => f.category))];
+
+  let html = '';
+  categories.forEach(cat => {
+    html += `<div style="padding:0.4rem 1rem;font-size:0.7rem;font-weight:600;text-transform:uppercase;color:var(--text-muted);background:var(--bg);letter-spacing:0.05em;">${cat}</div>`;
+    FOOD_DB.filter(f => f.category === cat).forEach(f => {
+      html += `
+        <div class="search-result-item" onclick="selectFood(${dayIndex}, '${f.id}')">
+          <div><span class="sr-name">${f.icon} ${f.name}</span></div>
+          <div class="sr-detail">${f.cal} kcal / ${f.portion}${f.unit}</div>
+        </div>
+      `;
+    });
+  });
+
+  resultsEl.innerHTML = html;
+  resultsEl.classList.add('visible');
+}
+
+function selectFood(dayIndex, foodId) {
+  const food = FOOD_DB.find(f => f.id === foodId);
+  if (!food) return;
+
+  selectedFoodId[dayIndex] = foodId;
+  document.getElementById(`selectedName${dayIndex}`).textContent = `${food.icon} ${food.name}`;
+  document.getElementById(`unitLabel${dayIndex}`).textContent = food.unit;
+  document.getElementById(`qtyInput${dayIndex}`).value = food.portion;
+  document.getElementById(`qtyRow${dayIndex}`).classList.add('visible');
+  document.getElementById(`results${dayIndex}`).classList.remove('visible');
+  document.getElementById(`search${dayIndex}`).value = '';
+  document.getElementById(`qtyInput${dayIndex}`).focus();
+}
+
+function addSelectedFood(dayIndex) {
+  const foodId = selectedFoodId[dayIndex];
+  if (!foodId) return;
+
+  const food = FOOD_DB.find(f => f.id === foodId);
+  if (!food) return;
+
+  const qty = parseFloat(document.getElementById(`qtyInput${dayIndex}`).value);
+  if (!qty || qty <= 0) return;
+
+  const ratio = qty / food.portion;
+
+  state.days[dayIndex].foods.push({
+    foodId: foodId,
+    qty: qty,
+    cal: Math.round(food.cal * ratio),
+    prot: parseFloat((food.prot * ratio).toFixed(1)),
+    fat: parseFloat((food.fat * ratio).toFixed(1)),
+    carb: parseFloat((food.carb * ratio).toFixed(1))
+  });
+
+  saveState();
+  refreshDay(dayIndex);
+}
+
+function removeFood(dayIndex, foodIndex) {
+  state.days[dayIndex].foods.splice(foodIndex, 1);
+  saveState();
+  refreshDay(dayIndex);
+}
+
+function refreshDay(dayIndex) {
+  const panel = document.getElementById(`dayPanel${dayIndex}`);
+  panel.innerHTML = buildDayHTML(dayIndex);
+  renderSummary();
+  renderTabs();
+}
+
+// ── CATEGORY COLORS ──
+function getCatColor(cat) {
+  const colors = {
+    '💊 compléments FMD': '#E8E0F8',
+    '🥬 légumes': 'var(--accent-light)',
+    '🌰 noix & graines': '#F5EBD8',
+    '🫒 huiles & graisses': '#FBF5E0',
+    '🍎 fruits': '#FFF0E0',
+    '🍜 soupes & bouillons': '#E8F1F8',
+    '🌾 céréales & légumineuses': '#F0EDE8',
+    '🧂 condiments': '#F5F0E8',
+    '☕ boissons': '#E8F8F0',
+    '🍫 autres': '#F5F0F8'
+  };
+  return colors[cat] || 'var(--bg)';
+}
+
+// ── RESET ──
+function closeResetModal() {
+  document.getElementById('resetModal').classList.remove('visible');
+}
+
+function confirmReset() {
+  localStorage.removeItem(STORAGE_KEY);
+  state = { configured: false, weight: 0, variant: 'standard', currentDay: 0, days: [] };
+  document.getElementById('setupPanel').style.display = 'block';
+  document.getElementById('trackerSection').style.display = 'none';
+  document.getElementById('headerBadge').textContent = 'Configuration requise';
+  document.getElementById('macroPreview').style.display = 'none';
+  document.getElementById('weightInput').value = '';
+  closeResetModal();
+}
+
+// ── CLOSE SEARCH ON OUTSIDE CLICK ──
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.add-food-section')) {
+    document.querySelectorAll('.search-results').forEach(el => el.classList.remove('visible'));
+  }
+});
+
+// ── PUBLIC API FOR EXTENDING FOOD DB ──
+// Call window.FMD.addFoods([...]) to add foods dynamically
+window.FMD = {
+  addFoods(foods) {
+    foods.forEach(f => {
+      if (!FOOD_DB.find(existing => existing.id === f.id)) {
+        FOOD_DB.push(f);
+      }
+    });
+    console.log(`FMD: ${foods.length} aliments ajoutés. Total: ${FOOD_DB.length}`);
+  },
+  replaceFoods(foods) {
+    FOOD_DB = foods;
+    console.log(`FMD: Base remplacée. Total: ${FOOD_DB.length}`);
+  },
+  getState() { return state; },
+  getFoodDB() { return FOOD_DB; }
+};
+
+// ── BOOT ──
+init();
+</script>
+
+<!-- PWA INSTALL BANNER -->
+<div class="pwa-install-banner" id="installBanner">
+  <div class="pwa-icon">🥑</div>
+  <div class="pwa-text">
+    <h4>Installer FMD Tracker</h4>
+    <p>Accès hors ligne, comme une vraie appli</p>
+  </div>
+  <div class="pwa-actions">
+    <button class="btn-install" id="installBtn">Installer</button>
+    <button class="btn-dismiss" id="dismissBtn">✕</button>
+  </div>
+</div>
+
+<!-- SERVICE WORKER & PWA LOGIC -->
+<script>
+// ── SERVICE WORKER REGISTRATION ──
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(reg => {
+        console.log('[PWA] Service Worker enregistré, scope:', reg.scope);
+        // Check for updates periodically
+        setInterval(() => reg.update(), 60 * 60 * 1000); // every hour
+      })
+      .catch(err => console.warn('[PWA] SW registration failed:', err));
+  });
+}
+
+// ── ONLINE/OFFLINE DETECTION ──
+function updateOnlineStatus() {
+  const bar = document.getElementById('offlineBar');
+  if (!navigator.onLine) {
+    bar.classList.add('visible');
+  } else {
+    bar.classList.remove('visible');
+  }
+}
+window.addEventListener('online', updateOnlineStatus);
+window.addEventListener('offline', updateOnlineStatus);
+updateOnlineStatus();
+
+// ── PWA INSTALL PROMPT ──
+let deferredPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  
+  // Don't show if user dismissed before
+  if (localStorage.getItem('fmd_pwa_dismissed')) return;
+  
+  // Show install banner after short delay
+  setTimeout(() => {
+    document.getElementById('installBanner').classList.add('visible');
+  }, 3000);
+});
+
+document.getElementById('installBtn')?.addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  console.log('[PWA] Install outcome:', outcome);
+  deferredPrompt = null;
+  document.getElementById('installBanner').classList.remove('visible');
+});
+
+document.getElementById('dismissBtn')?.addEventListener('click', () => {
+  document.getElementById('installBanner').classList.remove('visible');
+  localStorage.setItem('fmd_pwa_dismissed', Date.now());
+});
+
+// Hide banner if already installed
+window.addEventListener('appinstalled', () => {
+  document.getElementById('installBanner').classList.remove('visible');
+  deferredPrompt = null;
+  console.log('[PWA] App installed!');
+});
+
+// iOS install hint (iOS doesn't support beforeinstallprompt)
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+
+if (isIOS && !isStandalone && !localStorage.getItem('fmd_pwa_dismissed')) {
+  setTimeout(() => {
+    const banner = document.getElementById('installBanner');
+    const btn = document.getElementById('installBtn');
+    const text = banner.querySelector('.pwa-text p');
+    if (text) text.textContent = 'Tap ⬆️ puis "Sur l\'écran d\'accueil"';
+    if (btn) btn.style.display = 'none';
+    banner.classList.add('visible');
+  }, 5000);
+}
+</script>
+</body>
+</html>
